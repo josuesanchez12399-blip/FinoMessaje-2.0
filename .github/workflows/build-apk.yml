@@ -1,0 +1,66 @@
+name: Build Android APK (from ZIP)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract finomessaje.zip
+        run: |
+          rm -rf app_build
+          mkdir -p app_build
+          unzip -o finomessaje.zip -d app_build
+          cd app_build
+          rm -f proyecto.zip
+          rm -rf .github .aistudio
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies & build web
+        working-directory: app_build
+        run: |
+          bun install --frozen-lockfile || bun install
+          bun run build
+
+      - name: Init & sync Capacitor Android
+        working-directory: app_build
+        run: |
+          bun add @capacitor/core @capacitor/cli @capacitor/android
+          if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
+            bunx cap init "FinoMensaje" "com.josue.finomensaje" --web-dir dist
+          fi
+          if [ ! -d android ]; then
+            bunx cap add android
+          fi
+          bunx cap sync android
+
+      - name: Build debug APK
+        working-directory: app_build/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FinoMensaje-debug-apk
+          path: app_build/android/app/build/outputs/apk/debug/app-debug.apk
