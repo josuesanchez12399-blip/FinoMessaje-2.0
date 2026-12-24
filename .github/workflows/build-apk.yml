@@ -22,9 +22,16 @@ jobs:
           rm -rf app_build
           mkdir -p app_build
           unzip -o finomessaje.zip -d app_build
-          cd app_build
-          rm -f proyecto.zip
-          rm -rf .github .aistudio
+          PKG_PATH=$(find app_build -maxdepth 3 -name "package.json" | head -n 1)
+          if [ -z "$PKG_PATH" ]; then
+            echo "No se encontro package.json dentro de finomessaje.zip"
+            exit 1
+          fi
+          APP_DIR=$(dirname "$PKG_PATH")
+          echo "APP_DIR=$APP_DIR" >> $GITHUB_ENV
+          rm -f "$APP_DIR/proyecto.zip"
+          rm -rf "$APP_DIR/.github" "$APP_DIR/.aistudio"
+          echo "Usando carpeta del proyecto: $APP_DIR"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -36,14 +43,14 @@ jobs:
           java-version: '17'
 
       - name: Install dependencies & build web
-        working-directory: app_build
         run: |
+          cd "$APP_DIR"
           bun install --frozen-lockfile || bun install
           bun run build
 
       - name: Init & sync Capacitor Android
-        working-directory: app_build
         run: |
+          cd "$APP_DIR"
           bun add @capacitor/core @capacitor/cli @capacitor/android
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
             bunx cap init "FinoMensaje" "com.josue.finomensaje" --web-dir dist
@@ -54,8 +61,8 @@ jobs:
           bunx cap sync android
 
       - name: Build debug APK
-        working-directory: app_build/android
         run: |
+          cd "$APP_DIR/android"
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
@@ -63,4 +70,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: FinoMensaje-debug-apk
-          path: app_build/android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
