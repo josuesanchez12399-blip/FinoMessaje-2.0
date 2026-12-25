@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "FinoMessage",
+  "short_name": "FinoMessage",
+  "description": "Mensajería minimalista en negro y videollamadas con filtros en tiempo real.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/assets/aistudio/.trashed-1800746653-585162_aa1d13f4.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/aistudio/.trashed-1800746653-585162_aa1d13f4.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
